@@ -2,7 +2,7 @@
 
 ## Join order
 
-The planner joins the tables in `FROM`-list order, left to right, into a left-deep tree. The intermediate result builds the hash table and the next table probes it. This is the naive baseline that Exercise 11 optimizes.
+The planner joins the tables in `FROM`-list order, left to right, into a left-deep tree. The intermediate result builds the hash table and the next table probes it. This is the naive baseline that Exercise 11 optimizes. Today it is the `-j syntax` mode. The default `-j optimized` order is described in `docs/optimizer-design.md`.
 
 Each table gets its own pipeline: a scan over the partitions that survive pruning, with that table's filters on top. Filters therefore run below the joins, and pruning works per table. A `SELECT` pins one snapshot per table before it builds any operator.
 
