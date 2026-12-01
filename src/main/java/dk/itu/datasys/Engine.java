@@ -7,6 +7,7 @@ import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +28,7 @@ public final class Engine {
               ./engine -c "<sql>"          run one statement
               ./engine "<sql>"             same as -c
               ./engine -f <script.sql>     run every statement in the file
+              ./engine -j syntax ...       join in FROM-list order (default: -j optimized)
 
             Rows are printed to stdout as headerless CSV. Logs and errors go to stderr.
             Tables live under %s/ in the working directory.
@@ -54,12 +56,20 @@ public final class Engine {
         String sql;
         Executor executor;
         try {
+            JoinMode mode = JoinMode.OPTIMIZED;
+            if (args.length > 0 && args[0].equals("-j")) {
+                if (args.length < 2) {
+                    throw new IllegalArgumentException("-j needs a mode: optimized or syntax");
+                }
+                mode = JoinMode.parse(args[1]);
+                args = Arrays.copyOfRange(args, 2, args.length);
+            }
             sql = sqlFrom(args);
             if (sql == null) {
                 out.println(USAGE);
                 return 0;
             }
-            executor = new Executor(storageEngine(dataDirectory), out);
+            executor = new Executor(storageEngine(dataDirectory), out, mode);
         } catch (RuntimeException e) {
             LOGGER.error("front door failed error={} message={}",
                     e.getClass().getSimpleName(), field(message(e)));

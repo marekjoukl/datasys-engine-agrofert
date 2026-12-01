@@ -86,9 +86,10 @@ public final class Executor {
                     Plan plan = planner.plan(select);
                     Output output = print(plan.root());
 
-                    LOGGER.debug("statement=SELECT table={} rowsOut={} partitionsRead={}"
+                    LOGGER.debug("statement=SELECT table={} joinOrder={} mode={} rowsOut={} partitionsRead={}"
                             + " partitionsPruned={} version={} queryMs={} durationMs={}",
-                            field(joined(plan.scans(), Plan.TableScan::table)), output.rowsOut(),
+                            field(joined(plan.scans(), Plan.TableScan::table)),
+                            field(String.join(";", plan.joinOrder())), plan.mode().label(), output.rowsOut(),
                             plan.scanStats().partitionsRead(), plan.scanStats().partitionsPruned(),
                             joined(plan.scans(), Plan.TableScan::version),
                             millisSince(startedAt + output.writeNanos()), millisSince(startedAt));
