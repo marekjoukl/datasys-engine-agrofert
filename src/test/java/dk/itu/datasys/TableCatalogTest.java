@@ -35,7 +35,7 @@ class TableCatalogTest {
                 List.of(new PartitionMeta(
                         "trips.data",
                         2,
-                        Map.of("distance", new ChunkMeta(0L, 16, "12", "31")))));
+                        Map.of("distance", new ChunkMeta(0L, 16, "12", "31", 2L)))));
 
         Path file = dir.resolve("catalog.json");
         TableCatalog.save(catalog, file);

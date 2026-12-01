@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.OptionalLong;
 
 import org.junit.jupiter.api.Test;
 
@@ -101,5 +103,27 @@ class SummariesTest {
     private static MinMax roundTrip(ColumnType type, MinMax summary) {
         return Summaries.parse(
                 type, String.valueOf(summary.min()), String.valueOf(summary.max()));
+    }
+
+    @Test
+    void ndvCountsEachDistinctValueOnce() {
+        assertEquals(3, Summaries.ndv(List.of("Anna", "Bob", "Anna", "Carol", "Anna")));
+        assertEquals(1, Summaries.ndv(List.of(1L, 1L, 1L)));
+    }
+
+    @Test
+    void tableNdvIsTheLargestPartitionNdv() {
+        assertEquals(OptionalLong.of(5), Summaries.tableNdv(List.of(2L, 5L, 3L)));
+    }
+
+    @Test
+    void tableNdvSkipsPartitionsWithoutAnNdv() {
+        assertEquals(OptionalLong.of(3), Summaries.tableNdv(Arrays.asList(2L, null, 3L)));
+    }
+
+    @Test
+    void tableNdvIsUnknownWhenNoPartitionHasOne() {
+        assertEquals(OptionalLong.empty(), Summaries.tableNdv(Arrays.asList(null, null)));
+        assertEquals(OptionalLong.empty(), Summaries.tableNdv(List.of()));
     }
 }

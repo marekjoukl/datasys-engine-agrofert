@@ -118,7 +118,7 @@ class DataFileTest {
     }
 
     private static ChunkMeta chunk(long offset, int length) {
-        return new ChunkMeta(offset, length, "unused", "unused");
+        return new ChunkMeta(offset, length, "unused", "unused", null);
     }
 
     private static Path write(Path dir, ByteBuffer buffer) throws IOException {

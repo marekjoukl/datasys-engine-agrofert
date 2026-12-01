@@ -313,14 +313,16 @@ public final class StorageEngine {
                 int length = buffer.position() - position;
 
                 MinMax minMax = Summaries.compute(column.type(), values);
+                long ndv = Summaries.ndv(values);
                 chunks.put(column.name(), new ChunkMeta(
                         offset + position, length,
                         String.valueOf(minMax.min()),
-                        String.valueOf(minMax.max())));
+                        String.valueOf(minMax.max()),
+                        ndv));
 
-                LOGGER.debug("table={} partition={} column={} min={} max={}",
+                LOGGER.debug("table={} partition={} column={} min={} max={} rows={} ndv={}",
                         field(tableName), partitionIndex, field(column.name()),
-                        field(minMax.min()), field(minMax.max()));
+                        field(minMax.min()), field(minMax.max()), values.size(), ndv);
             }
 
             LOGGER.debug("table={} partition={} offset={} length={} rows={}",
