@@ -36,6 +36,31 @@ class EngineIT {
     }
 
     @Test
+    void dashJSyntaxRunsTheTestbedLikeDuckDb(@TempDir Path dir) throws IOException {
+        Result result = run(dir, "-j", "syntax", "-f", "src/test/resources/testbed/testbed.sql");
+
+        assertEquals(0, result.status(), result.err());
+        assertEquals(Files.readAllLines(Path.of("src/test/resources/testbed/duckdb.csv")).stream().sorted().toList(),
+                result.out().lines().sorted().toList());
+    }
+
+    @Test
+    void anUnknownJoinModeIsRejected(@TempDir Path dir) {
+        Result result = run(dir, "-j", "fast", "-c", "SELECT * FROM trips");
+
+        assertEquals(1, result.status());
+        assertTrue(result.err().contains("unknown join mode: fast"), result.err());
+    }
+
+    @Test
+    void dashJWithoutAModeIsRejected(@TempDir Path dir) {
+        Result result = run(dir, "-j");
+
+        assertEquals(1, result.status());
+        assertTrue(result.err().contains("-j needs a mode: optimized or syntax"), result.err());
+    }
+
+    @Test
     void aScriptPrintsItsRowsAsHeaderlessCsv(@TempDir Path dir) {
         Result result = run(dir, "-f", script(dir, SETUP + "SELECT * FROM trips WHERE distance > 100;"));
 

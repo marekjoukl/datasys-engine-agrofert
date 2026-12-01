@@ -137,7 +137,26 @@ class LoggingIT {
 
         assertTrue(
                 messages(lines).stream().anyMatch(m -> m.startsWith(
-                        "statement=SELECT table=trips rowsOut=2 partitionsRead=1 partitionsPruned=3 version=1 ")),
+                        "statement=SELECT table=trips joinOrder=trips mode=optimized rowsOut=2 partitionsRead=1"
+                        + " partitionsPruned=3 version=1 ")),
+                messages(lines).toString());
+    }
+
+    @Test
+    void aSingleTableSelectLogsNoJoinOrderCandidates(@TempDir Path dir) throws Exception {
+        List<String> lines = run(dir, LONG_TRIPS);
+
+        assertEquals(List.of(), classLines(lines, "JoinOrder"));
+        assertEquals(List.of(), classLines(lines, "ProjectOperator"));
+    }
+
+    @Test
+    void aSyntaxSummaryLineNamesTheFromListOrder(@TempDir Path dir) throws Exception {
+        List<String> lines = execute(dir, TESTBED + FOUR_TABLES, JoinMode.SYNTAX);
+
+        assertTrue(messages(lines).stream().anyMatch(m -> m.startsWith(
+                        "statement=SELECT table=orders;customers;products;cities"
+                        + " joinOrder=orders;customers;products;cities mode=syntax rowsOut=4 ")),
                 messages(lines).toString());
     }
 
@@ -204,7 +223,8 @@ class LoggingIT {
         List<String> lines = execute(dir, TESTBED + FOUR_TABLES);
 
         assertTrue(messages(lines).stream().anyMatch(m -> m.startsWith(
-                        "statement=SELECT table=orders;customers;products;cities rowsOut=4"
+                        "statement=SELECT table=orders;customers;products;cities"
+                        + " joinOrder=customers;cities;orders;products mode=optimized rowsOut=4"
                         + " partitionsRead=6 partitionsPruned=0 version=1;1;1;1 ")),
                 messages(lines).toString());
     }
