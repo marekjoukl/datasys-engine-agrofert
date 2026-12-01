@@ -59,9 +59,9 @@ class LoggingIT {
         List<String> lines = run(dir, "");
 
         assertEquals(12, messages(lines).stream().filter(m -> m.contains(" min=")).count());
-        assertTrue(messages(lines).contains("table=trips partition=0 column=distance min=12 max=31"),
+        assertTrue(messages(lines).contains("table=trips partition=0 column=distance min=12 max=31 rows=2 ndv=2"),
                 messages(lines).toString());
-        assertTrue(messages(lines).contains("table=trips partition=3 column=city min=Aalborg max=Esbjerg"),
+        assertTrue(messages(lines).contains("table=trips partition=3 column=city min=Aalborg max=Esbjerg rows=2 ndv=2"),
                 messages(lines).toString());
     }
 

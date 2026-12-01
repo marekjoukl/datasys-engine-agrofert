@@ -1,6 +1,9 @@
 package dk.itu.datasys;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.OptionalLong;
 
 final class Summaries {
     
@@ -25,6 +28,17 @@ final class Summaries {
             }
         }
         return new MinMax(min, max);
+    }
+
+    static long ndv(List<Object> values) {
+        return new HashSet<>(values).size();
+    }
+
+    static OptionalLong tableNdv(List<Long> partitionNdvs) {
+        return partitionNdvs.stream()
+                .filter(Objects::nonNull)
+                .mapToLong(Long::longValue)
+                .max();
     }
 
     static MinMax of(PartitionMeta partition, ColumnSpec column) {

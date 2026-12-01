@@ -151,6 +151,6 @@ class TableVersionsTest {
 
     private static PartitionMeta partition(long offset) {
         return new PartitionMeta("users.data", 3,
-                Map.of("id", new ChunkMeta(offset, 24, "1", "3")));
+                Map.of("id", new ChunkMeta(offset, 24, "1", "3", 3L)));
     }
 }
