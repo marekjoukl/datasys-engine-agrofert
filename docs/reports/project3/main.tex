@@ -1,0 +1,73 @@
+\documentclass[11pt,a4paper,twocolumn]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+\fi
+\usepackage[sfdefault]{plex-sans}
+\usepackage{plex-mono}
+\usepackage[top=2cm,bottom=2.2cm,left=1.8cm,right=1.8cm,columnsep=7mm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\raggedbottom
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[font=small,labelfont=bf,justification=raggedright,singlelinecheck=false]{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning, fit, arrows.meta}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\sq}{\textquotesingle}
+\newcolumntype{L}{>{\ttfamily\raggedright\arraybackslash}X}
+
+\title{How to Build Data Systems: Project 3 Report}
+\author{Team Agrofert, Fall 2026\\Rafael Rohal (rafro@itu.dk)\\Marek Joukl (jouk@itu.dk)\\[2pt]{\footnotesize\url{https://github.com/marekjoukl/datasys-engine-agrofert}}}
+\date{\vspace{-1.5em}}
+
+\begin{document}
+
+\maketitle
+
+\section{Optimizer design}
+\label{sec:optimizer}
+
+\subsection{Statistics}
+
+The catalog already stores the row count of each partition and the min and max of each column. This is enough to prune partitions. It is not enough to estimate how many rows a filter or a join gives. For this, we added the number of distinct values (NDV) of each column in each partition. We count it with a \texttt{HashSet} when a partition is written, by \texttt{COPY} or by \texttt{DELETE}. The NDV is stored in \texttt{catalog.json} next to min and max, and logged on the same line, for example \texttt{column=o\_custname min=Anna max=Dan rows=1000 ndv=997}.
+
+\subsection{Merge rule}
+
+The planner needs one NDV per table, but we store one per partition. Unlike row counts, NDVs do not add up, because the same value can be in many partitions. The maximum of the partition NDVs is a lower bound, and their sum is an upper bound. We use the maximum. It is simple, and a table has at least as many distinct values as its largest partition. If the NDV is too low, the planner overestimates the rows of a filter or a join, because the NDV divides. The weak point is a column with many different values in each partition, for example unique IDs. Then the maximum can be much lower than the real NDV.
+
+At a billion rows, a \texttt{HashSet} per column would need too much memory. A sketch such as HyperLogLog uses a few KB with about 1\% error, and sketches merge exactly. This would also remove the weak point of the maximum.
+
+\subsection{Roll forward and roll back}
+
+Tables copied before v0.11 have no NDV in their catalog. We read a missing NDV as unknown, not as 0. The planner then uses a fallback (Section~\ref{sec:estimator}) and logs it at \texttt{INFO}, so we can see when an estimate does not come from real statistics. A partition gets an NDV when \texttt{DELETE} rewrites it.
+
+Lecture 5 gives the rule for safe releases: every release must read what the release before it and the release after it wrote. From v0.11 on, the catalog reader ignores fields it does not know and logs each one at \texttt{INFO}. So a later release can add a field and still roll back to v0.11. A rollback to v0.10 is not safe, because v0.10 stops on any unknown field. Lecture 5 suggests to add a new field in one release and to start writing it in the next. We did both in v0.11, because v0.10 had already shipped and the exercise needs NDV in v0.11.
+
+\subsection{Estimator}
+\label{sec:estimator}
+
+\subsection{Join ordering}
+
+\subsection{Worked example}
+
+\section{Benchmark}
+\label{sec:benchmark}
+
+\section{Reflections}
+\label{sec:reflections}
+
+\subsection{The work}
+
+\subsection{The trust}
+
+\subsection{AI usage}
+
+\end{document}
