@@ -2,7 +2,7 @@ package dk.itu.datasys;
 
 import java.util.List;
 
-record Plan(Operator root, List<TableScan> scans) {
+record Plan(Operator root, List<TableScan> scans, List<String> joinOrder, JoinMode mode) {
 
     record TableScan(String table, int version, ScanStats stats) { }
 

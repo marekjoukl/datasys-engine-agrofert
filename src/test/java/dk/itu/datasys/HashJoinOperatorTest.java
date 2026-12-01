@@ -23,7 +23,7 @@ class HashJoinOperatorTest {
     private static HashJoinOperator join(List<Object[]> build, List<Object[]> probe,
                                          int buildKey, int probeKey) {
         return new HashJoinOperator(new TestListOperator(build), new TestListOperator(probe),
-                buildKey, probeKey, "build;probe");
+                buildKey, probeKey, "build;probe", 4);
     }
 
     private static List<List<Object>> drain(Operator operator) {
@@ -101,7 +101,7 @@ class HashJoinOperatorTest {
         TestListOperator build = new TestListOperator(ORDERS);
         TestListOperator probe = new TestListOperator(CUSTOMERS);
 
-        drain(new HashJoinOperator(build, probe, 1, 0, "orders;customers"));
+        drain(new HashJoinOperator(build, probe, 1, 0, "orders;customers", 4));
 
         assertEquals(1, build.openCount());
         assertEquals(1, build.closeCount());

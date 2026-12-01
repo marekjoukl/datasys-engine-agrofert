@@ -33,6 +33,16 @@ class PlannerIT {
             new JoinPredicate("o_prodname", "p_name"),
             new JoinPredicate("c_city", "ct_city"));
 
+    private static final List<List<Object>> FOUR_TABLE_ROWS = List.of(
+            List.of(100L, "Anna", "Bike", 1L, "Anna", "Copenhagen", "Bike", 2999.0,
+                    "Copenhagen", "Denmark", 1400000L),
+            List.of(101L, "Bob", "Helmet", 2L, "Bob", "Aarhus", "Helmet", 299.0,
+                    "Aarhus", "Denmark", 290000L),
+            List.of(102L, "Carol", "Bike", 1L, "Carol", "Copenhagen", "Bike", 2999.0,
+                    "Copenhagen", "Denmark", 1400000L),
+            List.of(103L, "Anna", "Helmet", 1L, "Anna", "Copenhagen", "Helmet", 299.0,
+                    "Copenhagen", "Denmark", 1400000L));
+
     @Test
     void prunesThePartitionsThatCannotHoldAMatch(@TempDir Path dir) {
         Plan plan = planWhere(dir, "distance", Comparison.GREATER_THAN, 100L);
@@ -143,24 +153,15 @@ class PlannerIT {
 
     @Test
     void fourTablesJoinIntoRowsInFromListOrder(@TempDir Path dir) {
-        Plan plan = new Planner(testbed(dir)).plan(new SelectStatement(TESTBED_TABLES, List.of(), TESTBED_JOINS));
+        Plan plan = new Planner(testbed(dir), JoinMode.SYNTAX).plan(new SelectStatement(TESTBED_TABLES, List.of(), TESTBED_JOINS));
 
         assertInstanceOf(HashJoinOperator.class, plan.root());
-        assertEquals(List.of(
-                List.of(100L, "Anna", "Bike", 1L, "Anna", "Copenhagen", "Bike", 2999.0,
-                        "Copenhagen", "Denmark", 1400000L),
-                List.of(101L, "Bob", "Helmet", 2L, "Bob", "Aarhus", "Helmet", 299.0,
-                        "Aarhus", "Denmark", 290000L),
-                List.of(102L, "Carol", "Bike", 1L, "Carol", "Copenhagen", "Bike", 2999.0,
-                        "Copenhagen", "Denmark", 1400000L),
-                List.of(103L, "Anna", "Helmet", 1L, "Anna", "Copenhagen", "Helmet", 299.0,
-                        "Copenhagen", "Denmark", 1400000L)),
-                sorted(drain(plan.root())));
+        assertEquals(FOUR_TABLE_ROWS, sorted(drain(plan.root())));
     }
 
     @Test
     void eachTablePrunesWithItsOwnFiltersBelowTheJoins(@TempDir Path dir) {
-        Plan plan = new Planner(testbed(dir)).plan(new SelectStatement(TESTBED_TABLES,
+        Plan plan = new Planner(testbed(dir), JoinMode.SYNTAX).plan(new SelectStatement(TESTBED_TABLES,
                 List.of(new Predicate("o_orderkey", Comparison.GREATER_THAN, 101L)), TESTBED_JOINS));
 
         assertInstanceOf(HashJoinOperator.class, plan.root());
@@ -175,17 +176,39 @@ class PlannerIT {
 
     @Test
     void aJoinPredicateMayNameTheNewTableFirst(@TempDir Path dir) {
-        Plan plan = new Planner(testbed(dir)).plan(new SelectStatement(List.of("orders", "customers"),
-                List.of(), List.of(new JoinPredicate("c_name", "o_custname"))));
+        StorageEngine engine = testbed(dir);
+        for (JoinMode mode : JoinMode.values()) {
+            Plan plan = new Planner(engine, mode).plan(new SelectStatement(List.of("orders", "customers"),
+                    List.of(), List.of(new JoinPredicate("c_name", "o_custname"))));
+
+            List<List<Object>> rows = sorted(drain(plan.root()));
+            assertEquals(4, rows.size(), mode.label());
+            assertEquals(List.of(100L, "Anna", "Bike", 1L, "Anna", "Copenhagen"), rows.get(0), mode.label());
+        }
+    }
+
+    @Test
+    void selectStarKeepsFromListColumnOrderUnderAReorderedPlan(@TempDir Path dir) {
+        Plan plan = new Planner(testbed(dir)).plan(new SelectStatement(TESTBED_TABLES, List.of(), TESTBED_JOINS));
+
+        assertEquals(List.of("customers", "cities", "orders", "products"), plan.joinOrder());
+        assertEquals(FOUR_TABLE_ROWS, sorted(drain(plan.root())));
+    }
+
+    @Test
+    void optimizedRunsAFromListThatSyntaxRejects(@TempDir Path dir) {
+        Plan plan = new Planner(testbed(dir)).plan(new SelectStatement(List.of("orders", "cities", "customers"),
+                List.of(), List.of(new JoinPredicate("o_custname", "c_name"), new JoinPredicate("c_city", "ct_city"))));
 
         List<List<Object>> rows = sorted(drain(plan.root()));
         assertEquals(4, rows.size());
-        assertEquals(List.of(100L, "Anna", "Bike", 1L, "Anna", "Copenhagen"), rows.get(0));
+        assertEquals(List.of(100L, "Anna", "Bike", 1L, "Copenhagen", "Denmark", 1400000L, "Anna", "Copenhagen"),
+                rows.get(0));
     }
 
     @Test
     void rejectsATableThatNoJoinPredicateConnectsToTheTablesBeforeIt(@TempDir Path dir) {
-        Planner planner = new Planner(testbed(dir));
+        Planner planner = new Planner(testbed(dir), JoinMode.SYNTAX);
         SelectStatement select = new SelectStatement(List.of("orders", "cities", "customers"), List.of(),
                 List.of(new JoinPredicate("o_custname", "c_name"), new JoinPredicate("c_city", "ct_city")));
 
