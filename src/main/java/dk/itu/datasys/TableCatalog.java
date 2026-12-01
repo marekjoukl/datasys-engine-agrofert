@@ -15,7 +15,11 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.deser.DeserializationProblemHandler;
 
 record TableCatalog(String name, List<ColumnSpec> columns, int version, List<PartitionMeta> partitions) {
     private static final Logger LOGGER = LoggerFactory.getLogger(TableCatalog.class);
@@ -40,12 +44,27 @@ record TableCatalog(String name, List<ColumnSpec> columns, int version, List<Par
     static TableCatalog load (Path file) {
         long startedAt = System.nanoTime();
         try {
-            TableCatalog catalog = MAPPER.readValue(file.toFile(), TableCatalog.class);
+            TableCatalog catalog = MAPPER.readerFor(TableCatalog.class)
+                    .withHandler(unknownFieldLogger(String.valueOf(file.getParent().getFileName())))
+                    .readValue(file.toFile());
             LOGGER.debug("loaded table={} partitions={} durationMs={}",
                     field(catalog.name()), catalog.partitions().size(), millisSince(startedAt));
             return catalog;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static DeserializationProblemHandler unknownFieldLogger(String tableName) {
+        return new DeserializationProblemHandler() {
+            @Override
+            public boolean handleUnknownProperty(DeserializationContext context, JsonParser parser,
+                    JsonDeserializer<?> deserializer, Object beanOrClass, String propertyName)
+                    throws IOException {
+                LOGGER.info("catalog unknown field={} table={}", field(propertyName), field(tableName));
+                parser.skipChildren();
+                return true;
+            }
+        };
     }
  }

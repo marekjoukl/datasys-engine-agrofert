@@ -293,6 +293,28 @@ class LoggingIT {
     }
 
     @Test
+    void anUnknownCatalogFieldLeavesAnInfoLine(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("trips").resolve("catalog.json");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, TableCatalogTest.CATALOG_WITH_UNKNOWN_FIELDS);
+
+        String sessionId = startSession();
+        try {
+            TableCatalog.load(file);
+        } finally {
+            MDC.clear();
+        }
+
+        List<String> lines = linesFor(sessionId);
+        assertTrue(lines.stream().anyMatch(line -> line.endsWith(
+                        ",INFO,TableCatalog,catalog unknown field=zonemap table=trips")),
+                lines.toString());
+        assertTrue(lines.stream().anyMatch(line -> line.endsWith(
+                        ",INFO,TableCatalog,catalog unknown field=owner table=trips")),
+                lines.toString());
+    }
+
+    @Test
     void anUnknownOptionLeavesOneErrorLineOutsideAnyStatement(@TempDir Path dir) throws Exception {
         List<String> errors = frontDoorErrors(dir, "-x", "whatever");
 
