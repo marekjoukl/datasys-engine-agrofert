@@ -143,12 +143,12 @@ class LoggingIT {
 
     @Test
     void everyJoinLogsItsSizesLeftDeepInFromListOrder(@TempDir Path dir) throws Exception {
-        List<String> joins = joinLines(execute(dir, TESTBED + FOUR_TABLES));
+        List<String> joins = joinLines(execute(dir, TESTBED + FOUR_TABLES, JoinMode.SYNTAX));
 
         assertEquals(List.of(
-                "tables=orders;customers rowsBuild=4 keys=3 rowsProbe=3 rowsOut=4",
-                "tables=orders;customers;products rowsBuild=4 keys=2 rowsProbe=2 rowsOut=4",
-                "tables=orders;customers;products;cities rowsBuild=4 keys=2 rowsProbe=2 rowsOut=4"),
+                "tables=orders;customers estRows=6 rowsBuild=4 keys=3 rowsProbe=3 rowsOut=4",
+                "tables=orders;customers;products estRows=6 rowsBuild=4 keys=2 rowsProbe=2 rowsOut=4",
+                "tables=orders;customers;products;cities estRows=6 rowsBuild=4 keys=2 rowsProbe=2 rowsOut=4"),
                 joins);
     }
 
@@ -157,12 +157,46 @@ class LoggingIT {
         List<String> joins = joinLines(execute(dir, TESTBED + """
                 SELECT * FROM orders, customers, products
                 WHERE o_custname = c_name AND o_prodname = p_name AND c_city = 'Copenhagen';
-                """));
+                """, JoinMode.SYNTAX));
 
         assertEquals(List.of(
-                "tables=orders;customers rowsBuild=4 keys=3 rowsProbe=2 rowsOut=3",
-                "tables=orders;customers;products rowsBuild=3 keys=2 rowsProbe=2 rowsOut=3"),
+                "tables=orders;customers estRows=4 rowsBuild=4 keys=3 rowsProbe=2 rowsOut=3",
+                "tables=orders;customers;products estRows=4 rowsBuild=3 keys=2 rowsProbe=2 rowsOut=3"),
                 joins);
+    }
+
+    @Test
+    void optimizedJoinsTheSmallestPairFirstAndTheSmallerInputBuilds(@TempDir Path dir) throws Exception {
+        List<String> lines = execute(dir, TESTBED + FOUR_TABLES, JoinMode.OPTIMIZED);
+
+        List<String> candidates = classLines(lines, "JoinOrder");
+        assertTrue(candidates.contains("plan=orders table=customers join=o_custname=c_name estRows=6"),
+                candidates.toString());
+        assertTrue(candidates.contains("plan=orders table=products join=o_prodname=p_name estRows=4"),
+                candidates.toString());
+        assertTrue(candidates.contains("plan=customers table=cities join=c_city=ct_city estRows=3"),
+                candidates.toString());
+        assertEquals(List.of(
+                "tables=customers;cities estRows=3 rowsBuild=2 keys=2 rowsProbe=3 rowsOut=3",
+                "tables=customers;cities;orders estRows=6 rowsBuild=3 keys=3 rowsProbe=4 rowsOut=4",
+                "tables=customers;cities;orders;products estRows=6 rowsBuild=2 keys=2 rowsProbe=4 rowsOut=4"),
+                joinLines(lines));
+    }
+
+    @Test
+    void aJoinOverACatalogWithoutNdvLogsItsFallbackAtInfo(@TempDir Path dir) throws Exception {
+        execute(dir, TESTBED);
+        Path catalog = dir.resolve("orders").resolve("catalog.json");
+        Files.writeString(catalog, Files.readString(catalog).replaceAll(",\\s*\"ndv\"\\s*:\\s*\\d+", ""));
+
+        List<String> lines = execute(dir, FOUR_TABLES, JoinMode.OPTIMIZED);
+
+        assertTrue(lines.stream().anyMatch(line -> line.endsWith(",INFO,Estimator,table=orders column=o_custname"
+                        + " ndv=unknown source=selinger partitions=2 missing=2")),
+                lines.toString());
+        assertTrue(messages(lines).stream().anyMatch(m -> m.startsWith("statement=SELECT")
+                        && m.contains(" rowsOut=4 ")),
+                messages(lines).toString());
     }
 
     @Test
@@ -378,9 +412,13 @@ class LoggingIT {
     }
 
     private static List<String> execute(Path dir, String sql) throws Exception {
+        return execute(dir, sql, JoinMode.OPTIMIZED);
+    }
+
+    private static List<String> execute(Path dir, String sql, JoinMode mode) throws Exception {
         String sessionId = startSession();
         try {
-            new Executor(new StorageEngine(dir, 2), discard()).run(sql);
+            new Executor(new StorageEngine(dir, 2), discard(), mode).run(sql);
         } finally {
             MDC.clear();
         }
@@ -409,8 +447,12 @@ class LoggingIT {
     }
 
     private static List<String> joinLines(List<String> lines) {
+        return classLines(lines, "HashJoinOperator");
+    }
+
+    private static List<String> classLines(List<String> lines, String className) {
         return lines.stream()
-                .filter(line -> line.split(",", 7)[5].equals("HashJoinOperator"))
+                .filter(line -> line.split(",", 7)[5].equals(className))
                 .map(line -> line.split(",", 7)[6])
                 .toList();
     }

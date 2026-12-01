@@ -36,9 +36,13 @@ public final class Executor {
     private int statementNumber;
 
     public Executor(StorageEngine engine, PrintStream out) {
+        this(engine, out, JoinMode.OPTIMIZED);
+    }
+
+    public Executor(StorageEngine engine, PrintStream out, JoinMode mode) {
         this.engine = engine;
         this.binder = new Binder(engine);
-        this.planner = new Planner(engine);
+        this.planner = new Planner(engine, mode);
         this.out = out;
     }
 

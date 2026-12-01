@@ -17,6 +17,7 @@ public final class HashJoinOperator implements Operator {
     private final int buildKey;
     private final int probeKey;
     private final String tables;
+    private final long estRows;
 
     private final Map<Object, List<Object[]>> buildMap = new HashMap<>();
     private Object[] probeRow;
@@ -26,12 +27,13 @@ public final class HashJoinOperator implements Operator {
     private int rowsProbe;
     private int rowsOut;
 
-    HashJoinOperator(Operator build, Operator probe, int buildKey, int probeKey, String tables) {
+    HashJoinOperator(Operator build, Operator probe, int buildKey, int probeKey, String tables, long estRows) {
         this.build = build;
         this.probe = probe;
         this.buildKey = buildKey;
         this.probeKey = probeKey;
         this.tables = tables;
+        this.estRows = estRows;
     }
 
     @Override
@@ -72,8 +74,8 @@ public final class HashJoinOperator implements Operator {
     public void close() {
         build.close();
         probe.close();
-        LOGGER.debug("tables={} rowsBuild={} keys={} rowsProbe={} rowsOut={}",
-                tables, rowsBuild, buildMap.size(), rowsProbe, rowsOut);
+        LOGGER.debug("tables={} estRows={} rowsBuild={} keys={} rowsProbe={} rowsOut={}",
+                tables, estRows, rowsBuild, buildMap.size(), rowsProbe, rowsOut);
         buildMap.clear();
     }
 
