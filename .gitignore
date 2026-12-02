@@ -48,3 +48,5 @@ dependency-reduced-pom.xml
 trips_big.csv
 
 experiment/
+benchmark/input/
+__pycache__/
