@@ -1,0 +1,9 @@
+config,join,estRows,rowsOut,est_over_actual
+min,customers;shipments,1508,1000,1.51
+min,customers;shipments;orders,226767,100000,2.27
+max,orders;shipments,15037594,10000000,1.5
+max,orders;shipments;customers,226811,100000,2.27
+optimized_min,customers;shipments,1508,1000,1.51
+optimized_min,customers;shipments;orders,226767,100000,2.27
+optimized_max,shipments;customers,1508,1000,1.51
+optimized_max,shipments;customers;orders,226767,100000,2.27

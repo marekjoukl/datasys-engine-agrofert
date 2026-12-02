@@ -1,0 +1,5 @@
+config,runs,median_ms,min_ms,max_ms
+min,5,247,244,265
+max,5,638,600,652
+optimized_min,5,249,241,271
+optimized_max,5,248,247,259

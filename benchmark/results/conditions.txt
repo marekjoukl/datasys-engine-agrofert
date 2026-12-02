@@ -1,0 +1,8 @@
+date: 2026-12-02T16:50:36Z
+commit: 6ad5817
+machine: macOS-27.2.1-arm64-arm-64bit-Mach-O, Apple M5
+java: openjdk version "27.0.1.0.2" 2026-10-21
+ENGINE_JAVA_OPTS: -Xmx4g
+data: 1000 customers, 100000 orders, 100000 shipments, seed 42, filter c_city = 'city042'
+runs: round 0 is a discarded warm-up, then 5 rounds of all configurations in rotation
+each run: a fresh JVM (cold JIT), OS page cache warm, rows written to /dev/null
