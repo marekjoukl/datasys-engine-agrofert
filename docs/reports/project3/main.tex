@@ -49,7 +49,7 @@ At a billion rows, a \texttt{HashSet} per column would need too much memory. A s
 
 Tables copied before v0.11 have no NDV in their catalog. We read a missing NDV as unknown, not as 0. The planner then uses a fallback (Section~\ref{sec:estimator}) and logs it at \texttt{INFO}, so we can see when an estimate does not come from real statistics. A partition gets an NDV when \texttt{DELETE} rewrites it.
 
-Lecture 5 gives the rule for safe releases: every release must read what the release before it and the release after it wrote. From v0.11 on, the catalog reader ignores fields it does not know and logs each one at \texttt{INFO}. So a later release can add a field and still roll back to v0.11. A rollback to v0.10 is not safe, because v0.10 stops on any unknown field. Lecture 5 suggests to add a new field in one release and to start writing it in the next. We did both in v0.11, because v0.10 had already shipped and the exercise needs NDV in v0.11.
+Lecture 5 gives the rule for safe releases: every release must read what the release before it and the release after it wrote. From v0.11 on, the catalog reader ignores fields it does not know and logs each one at \texttt{INFO}. So a later release can add a field and still roll back to v0.11. v0.10 stops on any unknown field, so it cannot read a catalog written by v0.11. Lecture 5 suggests to add a new field in one release and to start writing it in the next. Since v0.10 had already shipped, we released v0.10.1 before v0.11. It changes only the catalog reader, which now ignores unknown fields. A rollback from v0.11 goes to v0.10.1.
 
 \subsection{Estimator}
 \label{sec:estimator}
