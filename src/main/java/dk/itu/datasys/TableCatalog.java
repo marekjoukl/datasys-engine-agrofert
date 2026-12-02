@@ -15,11 +15,13 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 record TableCatalog(String name, List<ColumnSpec> columns, int version, List<PartitionMeta> partitions) {
     private static final Logger LOGGER = LoggerFactory.getLogger(TableCatalog.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     static void save(TableCatalog catalog, Path file) {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
