@@ -2,7 +2,7 @@
 
 ## Statistics
 
-Per partition, the catalog holds `ndv` value that represents the number of distinct values in that column. It is counted with a `HashSet` whenever COPY or DELETE writes a partition.
+Per partition and column, the catalog holds an `ndv` value, the number of distinct values in that column. It is counted with a `HashSet` whenever COPY or DELETE writes a partition.
 
 Both statements write partitions through the same code, so DELETE needs no extra work. Each NDV is logged when it is created, on the min/max line of its column and partition, with the partition's row count (lecture 11, slide 9):
 
@@ -24,7 +24,7 @@ Lecture 5's rule: every release reads what its predecessor and its successor wro
 
 - **Roll forward.** A catalog written by v0.10 has no `ndv`. A missing NDV means unknown, never 0. It stays unknown until DELETE rewrites the partition, or the table is created and copied again.
 - **Roll back.** From v0.11 on, the catalog reader ignores unknown fields and logs each one at `INFO`, for example `catalog unknown field=ndv table=orders`. A later release can add a field and still roll back to v0.11. If the older release then commits, it writes the catalog without the field, and those partitions fall back as described below.
-- **Known limit.** v0.10 rejects unknown fields, and it shipped before we applied the rule. A rollback from v0.11 to v0.10 fails on any table written by v0.11. We add the field and write it in the same release because the exercise needs NDV in v0.11.
+- **v0.10.1.** v0.10 rejects unknown fields, so it cannot read a catalog written by v0.11. We shipped v0.10.1 before v0.11: it is v0.10 with one change, a catalog reader that ignores unknown fields. A rollback from v0.11 goes to v0.10.1. This is the rule's first step, done as a patch release because v0.10 had already shipped.
 
 ## The estimator
 
