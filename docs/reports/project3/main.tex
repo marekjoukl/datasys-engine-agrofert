@@ -81,7 +81,7 @@ The equality and join formulas assume that every value is equally common. The jo
 
 A filtered table or the result of a join has no statistics of its own. For a column of such an input, we use the NDV of the table the column came from. We cap it at the estimated rows of the input, because a column cannot have more distinct values than rows. For example, if a filter leaves 10 customers, the NDV of \texttt{c\_name} is at most 10, even if the table has 1{,}000 names.
 
-If no partition has an NDV for a column, we use a fallback. For a \texttt{LONG} column, the NDV can be at most $\mathrm{max} - \mathrm{min} + 1$, so we use that, but never more than the row count. For other types, min and max give no limit. An equality filter then keeps $1/10$ of the rows, which is the System R default when no statistics can help. Each fallback is logged at \texttt{INFO} with \texttt{source=range} or \texttt{source=selinger}.
+If no partition has an NDV for a column, we use a fallback. For a \texttt{LONG} column, the NDV can be at most $\mathrm{max} - \mathrm{min} + 1$, so we use that, but never more than the row count. For other types, min and max give no limit. An equality filter then keeps $1/10$ of the rows. Each fallback is logged at \texttt{INFO} with \texttt{source=range} or \texttt{source=selinger}. Another way is to read the old partitions once and count their NDV. Our way does not read any data, so the planner stays as fast as with real statistics.
 
 Every estimate is rounded to whole rows, and it is never 0 unless the input is empty. A zero would make a plan look free.
 
