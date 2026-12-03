@@ -181,11 +181,9 @@ The estimates were wrong in every configuration, and always too high: by about 1
 
 \subsection{The work}
 
-Part 3 added 825 lines of code and 1{,}201 lines of tests, in 33 commits. Part 1 added 1{,}444 lines of code and 1{,}914 lines of tests, in 38 commits. Part 2 added 462 and 1{,}001 lines, in 16 commits. So Part 3 had almost as many commits as Part 1, but less code. We counted with \texttt{git diff --stat v0.8..v1.0}, for \texttt{src/main} and \texttt{src/test} only. The full diff is larger, 4{,}374 lines, but about a third of it is benchmark results.
+Part 3 added 825 lines of code and 1{,}201 lines of tests, in 33 commits. Part 1 added 1{,}444 lines of code and 1{,}914 lines of tests, in 38 commits, and Part 2 added 462 and 1{,}001 lines, in 16 commits. So Part 3 had almost as many commits as Part 1, but less code. We counted with \texttt{git diff -{}-stat} between the release tags, for \texttt{src/main} and \texttt{src/test} only. The full diff of Part 3 is 4{,}374 lines, but about a third of it is benchmark results.
 
-Most of the work was new code. Seven of the 20 changed code files are new: name resolution across tables, the hash join, the estimator, the join order, the final projection, the join mode, and the join predicate. The benchmark scripts are new too.
-
-Some of the work was rework, because older decisions did not expect joins. A row is an array, and a join puts the build row first. When the optimizer changes the order, the columns move, so we added a final projection. The catalog reader stopped on fields it did not know, so adding the NDV needed the extra release v0.10.1. The planner was written for one table. Exercise 10 gave it one pipeline per table, and Exercise 11 rewrote the joins again. The operator interface (\texttt{open}, \texttt{next}, \texttt{close}) did not change. The hash join and the projection fit into it as they are.
+Most of the work was new code. Seven of the 20 changed code files are new, for example the hash join, the estimator and the join order. Some of the work was rework, because older decisions did not expect joins. The parser, the binder and the planner were built for one table in \texttt{FROM}, so they all had to change. The catalog reader stopped on fields it did not know, so adding the NDV needed the extra release v0.10.1. A row is an array, so when the optimizer changes the join order, the columns move, and we added a final projection to put them back. The operator interface (\texttt{open}, \texttt{next}, \texttt{close}) did not change, and the hash join fit into it as it is.
 
 \subsection{The trust}
 
