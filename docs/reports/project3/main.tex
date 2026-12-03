@@ -193,7 +193,7 @@ Our strongest test compares our engine with DuckDB, a database we did not write.
 
 These tests have limits. The DuckDB test checks only four queries on small tables. The benchmark checks only the number of rows, not the rows themselves. The one addition from Lecture 9 that would help most is to compare many random queries with DuckDB, as SQLite does. Every difference would show a bug.
 
-In week 1, the engine had 23 lines and did almost nothing, so there was little to trust or to test. Now we trust it because of the tests. We trust it more for the queries we test, and we know where we have no tests.
+In week 1, the engine had 23 lines and did almost nothing, so there was little to trust or to test. Now we trust it because of the tests. We trust it more for the queries we test, and we know where we have no tests. We have no tests for joins on \texttt{LONG} or \texttt{DOUBLE} keys, for joins while another writer commits, or for a crash in the middle of a commit.
 
 \subsection{AI usage}
 
