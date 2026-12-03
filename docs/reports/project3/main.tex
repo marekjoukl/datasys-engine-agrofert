@@ -197,8 +197,8 @@ In week 1, the engine had 23 lines and did almost nothing, so there was little t
 
 \subsection{AI usage}
 
-Our use of AI did not change much from Projects 1 and 2. AI wrote most of the code. We worked in small steps: first a design document, then one feature per commit with its tests. We approved each commit before it went in.
+Our way of working did not change from Projects 1 and 2. AI wrote most of the code in small steps: first a design document, then one feature per commit with its tests.
 
-The tests caught the mistakes in the code, for example when a rename broke the build. Other mistakes were not caught by tests. For example, the AI gave a constant as the default of System R without checking the paper.
+What changed is how we could check the code. The rows of a join can be compared with the output of DuckDB, but an estimate has no such right answer. So the unit tests use the numbers that Lecture 11 works out by hand, and each join logs its estimate next to its actual rows. The features also touched many files at once, and the older tests showed if something broke.
 
 \end{document}
